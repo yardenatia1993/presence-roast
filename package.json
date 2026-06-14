@@ -4,9 +4,12 @@
   "main": "index.ts",
   "dependencies": {
     "expo": "~56.0.11",
+    "expo-dev-client": "~56.0.20",
     "expo-status-bar": "~56.0.4",
+    "firebase": "^12.14.0",
     "react": "19.2.3",
-    "react-native": "0.85.3"
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "~5.7.0"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
@@ -14,9 +17,11 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node scripts/patch-foojay-resolver.js"
   },
   "private": true
 }
