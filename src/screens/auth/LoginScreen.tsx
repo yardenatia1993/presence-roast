@@ -8,13 +8,18 @@ import { TextField } from '../../components/TextField';
 import { colors, spacing, typography } from '../../constants/theme';
 
 export function LoginScreen() {
-  const { login, googleLogin, isLoading, error, modeLabel, clearError } = useApp();
+  const { login, signUp, isLoading, error, modeLabel, clearError } = useApp();
   const [email, setEmail] = useState('moshe@example.com');
   const [password, setPassword] = useState('password123');
 
   const handleLogin = async () => {
     clearError();
     await login(email, password);
+  };
+
+  const handleSignUp = async () => {
+    clearError();
+    await signUp(email, password);
   };
 
   return (
@@ -46,8 +51,9 @@ export function LoginScreen() {
           {error && <Text style={styles.error}>{error}</Text>}
           <AppButton label="Sign in" loading={isLoading} onPress={handleLogin} />
           <AppButton
-            label="Google sign-in placeholder"
-            onPress={googleLogin}
+            label="Create account"
+            disabled={isLoading}
+            onPress={handleSignUp}
             variant="secondary"
           />
         </Card>

@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -46,7 +47,7 @@ interface AppContextValue {
   error: string | null;
   modeLabel: string;
   login: (email: string, password: string) => Promise<void>;
-  googleLogin: () => Promise<void>;
+  signUp: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<void>;
   selectGroup: (groupId: string) => Promise<void>;
@@ -80,6 +81,16 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const clearUserData = useCallback(() => {
+    setUser(null);
+    setGroups([]);
+    setSelectedGroupId(null);
+    setActiveSession(null);
+    setLatestRoast(null);
+    setRoastEvents([]);
+    setScores([]);
+  }, []);
+
   const selectedGroup = useMemo(
     () => groups.find((group) => group.id === selectedGroupId) ?? groups[0] ?? null,
     [groups, selectedGroupId],
@@ -99,6 +110,25 @@ export function AppProvider({ children }: PropsWithChildren) {
     setScores(await loadScores(firstGroup));
   }, []);
 
+  useEffect(() => authService.onAuthStateChanged(
+    async (nextUser) => {
+      if (!nextUser) {
+        await androidUsageService.stopWatchingForbiddenApps();
+        clearUserData();
+        setIsLoading(false);
+        return;
+      }
+
+      setUser(nextUser);
+      await hydrateUserData(nextUser);
+      setIsLoading(false);
+    },
+    (cause) => {
+      setError(cause.message);
+      setIsLoading(false);
+    },
+  ), [clearUserData, hydrateUserData]);
+
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true);
     setError(null);
@@ -114,16 +144,16 @@ export function AppProvider({ children }: PropsWithChildren) {
     }
   }, [hydrateUserData]);
 
-  const googleLogin = useCallback(async () => {
+  const signUp = useCallback(async (email: string, password: string) => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const nextUser = await authService.signInWithGooglePlaceholder();
+      const nextUser = await authService.signUpWithEmail(email, password);
       setUser(nextUser);
       await hydrateUserData(nextUser);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Google sign-in is not configured yet.');
+      setError(cause instanceof Error ? cause.message : 'Could not create account.');
     } finally {
       setIsLoading(false);
     }
@@ -132,14 +162,8 @@ export function AppProvider({ children }: PropsWithChildren) {
   const logout = useCallback(async () => {
     await androidUsageService.stopWatchingForbiddenApps();
     await authService.signOut();
-    setUser(null);
-    setGroups([]);
-    setSelectedGroupId(null);
-    setActiveSession(null);
-    setLatestRoast(null);
-    setRoastEvents([]);
-    setScores([]);
-  }, []);
+    clearUserData();
+  }, [clearUserData]);
 
   const updateDisplayName = useCallback(async (displayName: string) => {
     if (!user) {
@@ -236,6 +260,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       session: activeSession,
       group,
       offenderUserId: user.id,
+      offenderName: user.displayName,
       appName: openedApp.displayName,
     });
 
@@ -275,7 +300,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     error,
     modeLabel: firebaseModeLabel,
     login,
-    googleLogin,
+    signUp,
     logout,
     updateDisplayName,
     selectGroup,
@@ -291,7 +316,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     createGroup,
     endActiveSession,
     error,
-    googleLogin,
     groups,
     isLoading,
     joinGroup,
@@ -305,6 +329,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     selectedGroup,
     selectedGroupId,
     simulateForbiddenAppOpened,
+    signUp,
     startSession,
     updateDisplayName,
     user,

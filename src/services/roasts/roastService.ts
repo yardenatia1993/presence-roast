@@ -10,6 +10,7 @@ interface CreateRoastEventInput {
   session: Session;
   group: Group;
   offenderUserId: string;
+  offenderName?: string;
   appName: string;
 }
 
@@ -17,7 +18,7 @@ let mockRoastEvents: RoastEvent[] = [];
 
 export const roastService = {
   async createRoastEvent(input: CreateRoastEventInput): Promise<RoastEvent> {
-    const offenderName = getDisplayName(input.offenderUserId);
+    const offenderName = input.offenderName ?? getDisplayName(input.offenderUserId);
     const partnerName = getPartnerName(input.group.memberIds, input.offenderUserId);
     const message = generateRoast({
       offenderName,

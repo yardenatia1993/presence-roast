@@ -1,9 +1,10 @@
 import {
-  addDoc,
   collection,
+  doc,
+  getDoc,
   getDocs,
   query,
-  updateDoc,
+  setDoc,
   where,
 } from 'firebase/firestore';
 import { DEFAULT_SCORES } from '../../constants/mockData';
@@ -40,20 +41,33 @@ function mapScore(data: Record<string, unknown>): Score {
   };
 }
 
+function getScoreDocId(userId: string, groupId: string): string {
+  return `${groupId}_${userId}`;
+}
+
 async function findFirebaseScore(userId: string, groupId: string) {
   if (!firebaseDb) {
     return null;
   }
 
+  const scoreRef = doc(firebaseDb, FIRESTORE_COLLECTIONS.scores, getScoreDocId(userId, groupId));
+  const scoreSnapshot = await getDoc(scoreRef);
+
+  if (scoreSnapshot.exists()) {
+    return {
+      ref: scoreRef,
+      score: mapScore(scoreSnapshot.data()),
+    };
+  }
+
   const snapshot = await getDocs(
     query(
       collection(firebaseDb, FIRESTORE_COLLECTIONS.scores),
-      where('userId', '==', userId),
       where('groupId', '==', groupId),
     ),
   );
 
-  const firstDoc = snapshot.docs[0];
+  const firstDoc = snapshot.docs.find((item) => String(item.data().userId ?? '') === userId);
   return firstDoc
     ? {
         ref: firstDoc.ref,
@@ -91,15 +105,19 @@ export const scoreService = {
       };
 
       if (existing) {
-        await updateDoc(existing.ref, {
+        await setDoc(existing.ref, {
           userId: nextScore.userId,
           groupId: nextScore.groupId,
           cleanSeconds: nextScore.cleanSeconds,
           violations: nextScore.violations,
           points: nextScore.points,
-        });
+        }, { merge: true });
       } else {
-        await addDoc(collection(firebaseDb, FIRESTORE_COLLECTIONS.scores), nextScore);
+        await setDoc(
+          doc(firebaseDb, FIRESTORE_COLLECTIONS.scores, getScoreDocId(userId, groupId)),
+          nextScore,
+          { merge: true },
+        );
       }
 
       return nextScore;
@@ -139,15 +157,19 @@ export const scoreService = {
       };
 
       if (existing) {
-        await updateDoc(existing.ref, {
+        await setDoc(existing.ref, {
           userId: nextScore.userId,
           groupId: nextScore.groupId,
           cleanSeconds: nextScore.cleanSeconds,
           violations: nextScore.violations,
           points: nextScore.points,
-        });
+        }, { merge: true });
       } else {
-        await addDoc(collection(firebaseDb, FIRESTORE_COLLECTIONS.scores), nextScore);
+        await setDoc(
+          doc(firebaseDb, FIRESTORE_COLLECTIONS.scores, getScoreDocId(userId, groupId)),
+          nextScore,
+          { merge: true },
+        );
       }
 
       return nextScore;
